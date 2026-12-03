@@ -90,6 +90,9 @@ rm -rf ~/.local/state/omarchy/sunset
 
 <img src="screenshots/bar-icons.png" alt="各分数档的状态栏图标" width="480" />
 
+
+> **注意**：shell 的 QML 引擎会缓存 JS 库，`omarchy plugin update` 之后请执行一次 `omarchy restart shell`，代码改动才会生效。
+
 ## 位置
 
 沿用 Omarchy 天气面板的位置文件（`~/.local/state/omarchy/settings/weather.json`）。

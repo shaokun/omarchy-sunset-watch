@@ -61,30 +61,42 @@ var RAIN = "rgba(150, 165, 190, 0.55)"
 // `r` beacon, `o` dark structure.
 
 var ART_COLS = 105
-var ART_ROWS = 13
+var ART_ROWS = 16            // rendered height in the scene
+var ART_BASE_ROWS = 13       // height most art is authored in; padded on top so the ground row stays put
 var ART_CHARS = { "#": INK, "w": GOLD, "r": RED, "o": DUSK }
 
 // Builds a clean ART_COLS × ART_ROWS grid from hand-placed rect/put calls.
-function art(build) {
+// Content is authored bottom-anchored: `height` (default ART_BASE_ROWS) is the
+// space the build draws in, and the result is padded on top to ART_ROWS.
+function art(build, height) {
+  var h = Math.max(1, Math.min(ART_ROWS, height || ART_BASE_ROWS))
+  var pad = ART_ROWS - h
   var rows = []
-  for (var y = 0; y < ART_ROWS; y++) {
+  for (var p = 0; p < pad; p++) {
+    var empty = []
+    for (var x = 0; x < ART_COLS; x++) empty.push(".")
+    rows.push(empty)
+  }
+  for (var y = 0; y < h; y++) {
     var row = []
     for (var x = 0; x < ART_COLS; x++) row.push(".")
     rows.push(row)
   }
-  function rect(x, y, w, h, ch) {
-    for (var yy = y; yy < y + h; yy++) {
-      if (yy < 0 || yy >= ART_ROWS) continue
+  function rect(x, y, w, hd, ch) {
+    for (var yy = y; yy < y + hd; yy++) {
+      var ry = yy + pad
+      if (ry < 0 || ry >= ART_ROWS) continue
       for (var xx = x; xx < x + w; xx++) {
         if (xx < 0 || xx >= ART_COLS) continue
-        rows[yy][xx] = ch || "#"
+        rows[ry][xx] = ch || "#"
       }
     }
   }
   function put(x, y, s) {
+    var ry = y + pad
     for (var i = 0; i < s.length; i++) {
-      if (y < 0 || y >= ART_ROWS || x + i < 0 || x + i >= ART_COLS) continue
-      if (s[i] !== ".") rows[y][x + i] = s[i]
+      if (ry < 0 || ry >= ART_ROWS || x + i < 0 || x + i >= ART_COLS) continue
+      if (s[i] !== ".") rows[ry][x + i] = s[i]
     }
   }
   build(rect, put)
@@ -97,25 +109,25 @@ var CITY_SKYLINES = [
     aliases: ["guangzhou", "广州", "canton", "gz", "广州塔"],
     code: null,
     rows: art(function (rect, put) {
-      rect(0, 12, ART_COLS, 1, "#")               // 沿江地面
-      rect(0, 9, 7, 4, "#"); put(2, 10, "w")
-      rect(9, 11, 6, 2, "#")
-      rect(16, 10, 5, 3, "#")
+      rect(0, 15, ART_COLS, 1, "#")               // 沿江地面
+      rect(0, 12, 7, 4, "#"); put(2, 13, "w")
+      rect(9, 14, 6, 2, "#")
+      rect(16, 13, 5, 3, "#")
       // 广州国际金融中心（西塔）
-      rect(24, 3, 3, 1, "#")
-      rect(23, 4, 5, 2, "#")
-      rect(22, 6, 7, 7, "#")
-      put(24, 8, "w"); put(26, 10, "w")
+      rect(24, 6, 3, 1, "#")
+      rect(23, 7, 5, 2, "#")
+      rect(22, 9, 7, 7, "#")
+      put(24, 11, "w"); put(26, 13, "w")
       // 周大福金融中心（东塔）
-      rect(36, 2, 4, 1, "#")
-      rect(35, 3, 6, 1, "#")
-      rect(34, 4, 8, 6, "#")
-      rect(33, 10, 10, 3, "#")
-      put(37, 6, "w"); put(39, 8, "w")
-      rect(44, 8, 6, 5, "#"); put(46, 9, "w")
-      rect(52, 10, 5, 3, "#")
-      rect(58, 9, 6, 4, "#"); put(60, 10, "w")
-      // 广州塔（小蛮腰）：镂空腰身
+      rect(36, 4, 4, 1, "#")
+      rect(35, 5, 6, 1, "#")
+      rect(34, 6, 8, 7, "#")
+      rect(33, 13, 10, 3, "#")
+      put(37, 9, "w"); put(39, 11, "w")
+      rect(44, 11, 6, 5, "#"); put(46, 12, "w")
+      rect(52, 13, 5, 3, "#")
+      rect(58, 12, 6, 4, "#"); put(60, 13, "w")
+      // 广州塔（小蛮腰）：16 行通高，镂空腰身
       put(73, 0, "r")
       put(73, 1, "o")
       rect(70, 2, 1, 1, "#"); rect(76, 2, 1, 1, "#")
@@ -126,11 +138,12 @@ var CITY_SKYLINES = [
       rect(70, 7, 1, 1, "#"); rect(76, 7, 1, 1, "#"); put(73, 7, "o")
       rect(69, 8, 1, 1, "#"); rect(77, 8, 1, 1, "#"); put(71, 8, "o"); put(75, 8, "o")
       rect(68, 9, 13, 1, "#")
-      rect(66, 10, 17, 3, "#"); put(72, 11, "w")
-      rect(84, 9, 6, 4, "#"); put(86, 10, "w")
-      rect(92, 10, 5, 3, "#")
-      rect(98, 9, 6, 4, "#"); put(100, 10, "w")
-    })
+      rect(66, 10, 17, 6, "#")
+      put(71, 11, "w"); put(75, 12, "w"); put(73, 14, "w")
+      rect(84, 12, 6, 4, "#"); put(86, 13, "w")
+      rect(92, 13, 5, 3, "#")
+      rect(98, 12, 6, 4, "#"); put(100, 13, "w")
+    }, 16)
   },
   {
     name: "Shanghai 上海",

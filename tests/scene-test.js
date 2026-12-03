@@ -203,11 +203,13 @@ assert.ok(skipIcon.brightest() < 160, "a skip night is a grey disc")
 // city entries match by alias, country entries by ISO code.
 for (const list of [Scene.SKYLINES.cities, Scene.SKYLINES.countries]) {
   for (const entry of list) {
-    assert.strictEqual(entry.rows.length, 13, entry.name + " has 13 rows")
+    assert.strictEqual(entry.rows.length, 16, entry.name + " has 16 rows")
     for (const row of entry.rows) {
       assert.strictEqual(row.length, 105, entry.name + " rows are 105 wide")
       assert.ok(/^[.#wor]*$/.test(row), entry.name + " uses only . # w o r")
     }
+    // Every art is bottom-anchored: its ground row must sit on the horizon.
+    assert.strictEqual(entry.rows[15][0], "#", entry.name + " ground row filled")
   }
 }
 for (const city of Scene.SKYLINES.cities) {

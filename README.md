@@ -95,6 +95,9 @@ The bar shows a pixel sun over the horizon plus the sunset time; at ≥65 it tur
 
 <img src="screenshots/bar-icons.png" alt="Bar glyph per score band" width="480" />
 
+
+> **Note:** JS libraries are cached by the shell's QML engine, so after `omarchy plugin update` run `omarchy restart shell` once to pick up code changes.
+
 ## Location
 
 The widget uses the same location file as Omarchy's weather panel

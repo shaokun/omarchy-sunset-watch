@@ -5,10 +5,11 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
-// The version query is the cache buster: the engine caches .pragma library JS
-// by URL, so a new release must bump it (tests/version-test.js enforces that
-// it matches manifest.json) or reloads keep serving the old Scene.js.
-import "Scene.js?v=1.1.0" as Scene
+// NOTE: the shell's QML engine caches .pragma library JS by URL, and query
+// strings are not allowed in the import (qmlscanner rejects them), so after
+// a release `omarchy restart shell` (or re-login) is needed for Scene.js and
+// Model.js changes to apply. README documents this.
+import "Scene.js" as Scene
 
 // Sunset Watch: tonight's sunset, scored from the cloud structure at the
 // sunset hour, in an 8-bit frame.
@@ -263,11 +264,23 @@ Panel {
       var next = Model.parse(text())
       if (next.days.length > 0) {
         root.state = next
+        root.runError = ""
         root.syncScene()
         root.scheduleNotify()
       }
     }
     onFileChanged: reload()
+  }
+
+  // React to location edits (omarchy-weather-location) right away instead of
+  // waiting for the next poll — switching cities must change the picture at
+  // once, skyline included.
+  FileView {
+    id: locationFile
+    path: (Quickshell.env("HOME") || "") + "/.local/state/omarchy/settings/weather.json"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: root.refresh()
   }
 
   Process {
