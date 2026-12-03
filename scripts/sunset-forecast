@@ -102,18 +102,40 @@ def fetch_json(url, timeout=12):
 
 
 def secure_cache(path):
-    """Tighten permissions on caches written by older, unhardened versions.
+    """Make a cache private to this account and verify the result.
 
-    The new write path sets 0700/0600 itself, but an upgraded installation
-    can serve a world-readable coordinate cache forever on cache hits or
-    while offline, because those paths never rewrite the file. Securing
-    before the read closes that window.
+    Returns True when the path is absent (nothing to secure) or is
+    verifiably 0700/0600 afterwards. False means an existing cache whose
+    permissions could not be repaired or confirmed: callers must not read
+    it, and the panel's --secure pass exits nonzero so the widget skips
+    the file instead of serving a cache other accounts can read.
     """
-    for target, mode in ((os.path.dirname(path), 0o700), (path, 0o600)):
-        try:
-            os.chmod(target, mode)
-        except OSError:
-            pass
+    directory = os.path.dirname(path)
+    ok = True
+    try:
+        os.chmod(directory, 0o700)
+    except FileNotFoundError:
+        pass                      # no directory → no cache either
+    except OSError:
+        ok = False
+    try:
+        os.chmod(path, 0o600)
+    except FileNotFoundError:
+        pass                      # no cache yet: nothing to tighten
+    except OSError:
+        ok = False
+    if not ok:
+        return False
+    try:
+        if os.stat(directory).st_mode & 0o777 != 0o700:
+            return False
+        if os.stat(path).st_mode & 0o777 != 0o600:
+            return False
+    except FileNotFoundError:
+        return True               # absent: nothing to verify
+    except OSError:
+        return False
+    return True
 
 
 def read_json(path):
@@ -201,8 +223,11 @@ def resolve_location():
                 "longitude": float(longitude), "source": "weather.json"}
 
     location_cache = location_cache_path()
-    secure_cache(location_cache)
-    cached = read_json(location_cache) or {}
+    if not secure_cache(location_cache):
+        log("location cache permissions unverifiable; ignoring it")
+        cached = {}
+    else:
+        cached = read_json(location_cache) or {}
     if name and cached.get("query") == name and isinstance(cached.get("location"), dict) \
             and cached["location"].get("countryCode"):
         return dict(cached["location"], source="geocode-cache")
@@ -474,14 +499,18 @@ def main(argv):
     if "--secure" in argv:
         # One-shot permission fixup for the panel's early load path: secure
         # whatever caches exist, touch nothing else, exit. Runs before the
-        # panel reads the forecast cache, so a world-readable cache from an
-        # older version is closed off even if the first fetch is slow or the
-        # watchdog kills the collector before it finishes. Both candidate
-        # state dirs are secured so the widget's path is always covered.
+        # panel reads the forecast cache. Both candidate state dirs are
+        # secured so the widget's path is always covered, and a cache whose
+        # private permissions cannot be verified fails the pass (nonzero
+        # exit) so the panel refuses to load it.
+        verified = True
         for directory in state_dirs():
             for name in ("forecast.json", "location.json"):
-                secure_cache(os.path.join(directory, name))
-        return 0
+                path = os.path.join(directory, name)
+                if not secure_cache(path):
+                    log("cache permissions unverifiable, refusing load: %s" % path)
+                    verified = False
+        return 0 if verified else 1
     try:
         payload = build_forecast(resolve_location())
         try:
@@ -492,8 +521,11 @@ def main(argv):
         return 0
     except Exception as error:  # noqa: BLE001 - the cache is the fallback
         forecast_cache = cache_path()
-        secure_cache(forecast_cache)
-        cached = read_json(forecast_cache)
+        if secure_cache(forecast_cache):
+            cached = read_json(forecast_cache)
+        else:
+            log("forecast cache permissions unverifiable; not serving it")
+            cached = None
         if cached and cached.get("days"):
             cached["stale"] = True
             cached["error"] = str(error)[:200]

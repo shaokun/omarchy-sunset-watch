@@ -130,5 +130,41 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual(mod.verdict_of(44), "skip")
 
 
+class SecureCacheTest(unittest.TestCase):
+    def setUp(self):
+        import shutil
+        import tempfile
+        self.base = tempfile.mkdtemp(prefix="sunset-secure-test-")
+        self.addCleanup(shutil.rmtree, self.base, ignore_errors=True)
+
+    def path(self, name="cache.json"):
+        return os.path.join(self.base, name)
+
+    def test_missing_cache_reports_ok(self):
+        # Absent caches have nothing to secure and must not block loading.
+        self.assertTrue(mod.secure_cache(self.path()))
+
+    def test_world_readable_cache_is_tightened_and_verified(self):
+        os.makedirs(self.base, mode=0o755, exist_ok=True)
+        with open(self.path(), "w") as handle:
+            handle.write("{}")
+        os.chmod(self.path(), 0o644)
+        self.assertTrue(mod.secure_cache(self.path()))
+        self.assertEqual(os.stat(self.path()).st_mode & 0o777, 0o600)
+        self.assertEqual(os.stat(self.base).st_mode & 0o777, 0o700)
+
+    def test_unrepairable_cache_is_refused(self):
+        # A chmod failure (e.g. a cache owned by another account) must be
+        # reported, not swallowed: the caller refuses to read the file.
+        import shutil
+        from unittest import mock
+        os.makedirs(self.base, mode=0o755, exist_ok=True)
+        with open(self.path(), "w") as handle:
+            handle.write("{}")
+        os.chmod(self.path(), 0o644)
+        with mock.patch("os.chmod", side_effect=PermissionError(1, "denied")):
+            self.assertFalse(mod.secure_cache(self.path()))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
