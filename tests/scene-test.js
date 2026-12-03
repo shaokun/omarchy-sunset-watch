@@ -197,4 +197,49 @@ Scene.paintIcon(skipIcon.ctx, 20, 20, { band: "skip" })
 assert.ok(legendIcon.brightest() > 240, "a legendary night lights the icon")
 assert.ok(skipIcon.brightest() < 160, "a skip night is a grey disc")
 
+// ---------------------------------------------------------------- skylines
+
+// Data integrity: every bitmap is a clean 105×13 grid over the small charset;
+// city entries match by alias, country entries by ISO code.
+for (const list of [Scene.SKYLINES.cities, Scene.SKYLINES.countries]) {
+  for (const entry of list) {
+    assert.strictEqual(entry.rows.length, 13, entry.name + " has 13 rows")
+    for (const row of entry.rows) {
+      assert.strictEqual(row.length, 105, entry.name + " rows are 105 wide")
+      assert.ok(/^[.#wor]*$/.test(row), entry.name + " uses only . # w o r")
+    }
+  }
+}
+for (const city of Scene.SKYLINES.cities) {
+  assert.ok(city.aliases.length > 0, city.name + " has aliases")
+  assert.strictEqual(city.code, null, city.name + " is a city entry")
+}
+for (const country of Scene.SKYLINES.countries) {
+  assert.ok(/^[A-Z]{2}$/.test(country.code), country.code + " is an ISO code")
+  assert.strictEqual(country.aliases.length, 0, country.name + " has no aliases")
+}
+
+// The fallback chain: city name (any casing, whitespace ignored), then country
+// code, then null.
+assert.strictEqual(Scene.pickSkyline("广州", "").name, Scene.SKYLINES.cities[0].name)
+assert.ok(Scene.pickSkyline("guangzhou", ""), "english alias matches")
+assert.ok(Scene.pickSkyline("  GuangZhou  ", ""), "casing and whitespace ignored")
+assert.strictEqual(Scene.pickSkyline("佛山", "cn").code, "CN")
+assert.strictEqual(Scene.pickSkyline("佛山", "CN").code, "CN")
+assert.strictEqual(Scene.pickSkyline("", "CN").code, "CN")
+assert.strictEqual(Scene.pickSkyline("nowhere", "ZZ"), null)
+assert.strictEqual(Scene.pickSkyline("", ""), null)
+assert.strictEqual(Scene.pickSkyline(null, null), null)
+
+// The popup renders the matched art deterministically, and "Generic" keeps the
+// procedural skyline even for a known city.
+const gzData = { date: "d9", score: 90, band: "legendary", note: "fire",
+  location: "广州", countryCode: "CN", clouds: { high: 50, mid: 30, low: 5, westLow: 5 } }
+const gz1 = scene(gzData)
+const gz2 = scene(gzData)
+assert.strictEqual(gz1.brightness(), gz2.brightness(), "city skyline is deterministic")
+const gzGeneric = scene(Object.assign({}, gzData, { skylineMode: "Generic" }))
+assert.notStrictEqual(gz1.brightness(), gzGeneric.brightness(),
+  "the hand-drawn skyline differs from the procedural one")
+
 console.log("scene tests: OK")

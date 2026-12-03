@@ -63,6 +63,14 @@
         "step": 5,
         "defaultValue": 65,
         "description": "Only days scoring at least this much trigger a reminder. 65 is the 'worth it' line."
+      },
+      {
+        "key": "skyline",
+        "type": "enum",
+        "label": "Skyline",
+        "options": ["Auto", "Generic"],
+        "defaultValue": "Auto",
+        "description": "Auto draws the matched city's hand-drawn skyline (city name first, then country, e.g. Guangzhou's Canton Tower); Generic always uses the procedural one."
       }
     ]
   }

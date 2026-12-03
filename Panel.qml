@@ -47,6 +47,9 @@ Panel {
   readonly property bool notifyEnabled: root.setting("notifyEnabled", true) !== false
   readonly property int notifyMinutes: root.clampInt(root.setting("notifyMinutes", 45), 10, 120)
   readonly property int notifyScore: root.clampInt(root.setting("notifyScore", 65), 40, 95)
+  // Auto: a matched city (then country) draws its own skyline; Generic keeps
+  // the procedural one everywhere.
+  readonly property string skylineMode: root.setting("skyline", "Auto") === "Generic" ? "Generic" : "Auto"
 
   // ---------- Theme ----------
 
@@ -188,9 +191,12 @@ Panel {
           clouds: day.clouds,
           score: day.score,
           band: Model.band(day.score),
-          note: day.note
+          note: day.note,
+          location: state.location.name,
+          countryCode: state.location.countryCode,
+          skylineMode: root.skylineMode
         }
-      : { date: "", clouds: {}, score: 0, band: "none", note: "" }
+      : { date: "", clouds: {}, score: 0, band: "none", note: "", location: "", countryCode: "", skylineMode: root.skylineMode }
   }
 
   function open() {

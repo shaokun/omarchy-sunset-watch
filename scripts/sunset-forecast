@@ -117,6 +117,10 @@ def geocode(name):
     return {
         "name": label,
         "region": region,
+        # Country code is the stable key for skyline matching; the localized
+        # country name alone changes with the UI language.
+        "country": str(hit.get("country") or ""),
+        "countryCode": str(hit.get("country_code") or "").upper(),
         "latitude": float(hit["latitude"]),
         "longitude": float(hit["longitude"]),
     }
@@ -138,7 +142,8 @@ def resolve_location():
                 "longitude": float(longitude), "source": "weather.json"}
 
     cached = read_json(location_cache_path()) or {}
-    if name and cached.get("query") == name and isinstance(cached.get("location"), dict):
+    if name and cached.get("query") == name and isinstance(cached.get("location"), dict) \
+            and cached["location"].get("countryCode"):
         return dict(cached["location"], source="geocode-cache")
 
     if not name:
@@ -391,6 +396,8 @@ def build_forecast(location):
         "location": {
             "name": location.get("name") or "",
             "region": location.get("region") or "",
+            "country": location.get("country") or "",
+            "countryCode": location.get("countryCode") or "",
             "latitude": round(float(location["latitude"]), 4),
             "longitude": round(float(location["longitude"]), 4),
             "timezone": site.get("timezone") or "",

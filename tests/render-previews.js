@@ -162,41 +162,49 @@ const SC = 2 // preview scale: 2 device px per logical px
 const scenarios = [
   {
     name: "legendary", sunset: "17:40", inMinutes: 150, score: 94, note: "fire",
+    location: "广州", countryCode: "CN",
     clouds: { high: 52, mid: 34, low: 6, westLow: 8 },
     weather: { visibilityKm: 26, humidity: 55, rainChance: 0 }
   },
   {
     name: "worth", sunset: "17:40", inMinutes: 130, score: 77, note: "",
+    location: "广州", countryCode: "CN",
     clouds: { high: 15, mid: 42, low: 14, westLow: 18 },
     weather: { visibilityKm: 19, humidity: 62, rainChance: 8 }
   },
   {
     name: "meh", sunset: "17:40", inMinutes: 95, score: 48, note: "",
+    location: "广州", countryCode: "CN",
     clouds: { high: 20, mid: 25, low: 28, westLow: 25 },
     weather: { visibilityKm: 15, humidity: 72, rainChance: 15 }
   },
   {
     name: "clear", sunset: "17:40", inMinutes: 150, score: 32, note: "clear-sky",
+    location: "广州", countryCode: "CN",
     clouds: { high: 0, mid: 0, low: 12, westLow: 1 },
     weather: { visibilityKm: 17.3, humidity: 64, rainChance: 0 }
   },
   {
     name: "lowblocked", sunset: "17:40", inMinutes: 140, score: 24, note: "low-blocked",
+    location: "广州", countryCode: "CN",
     clouds: { high: 22, mid: 22, low: 53, westLow: 26 },
     weather: { visibilityKm: 11.5, humidity: 73, rainChance: 6 }
   },
   {
     name: "westblocked", sunset: "17:40", inMinutes: 110, score: 0, note: "west-blocked",
+    location: "广州", countryCode: "CN",
     clouds: { high: 40, mid: 28, low: 20, westLow: 78 },
     weather: { visibilityKm: 12, humidity: 75, rainChance: 5 }
   },
   {
     name: "rain", sunset: "17:40", inMinutes: 78, score: 0, note: "rain",
+    location: "广州", countryCode: "CN",
     clouds: { high: 30, mid: 25, low: 40, westLow: 35 },
     weather: { visibilityKm: 8, humidity: 88, rainChance: 85 }
   },
   {
     name: "nodata", sunset: "", inMinutes: 0, score: 0, note: "",
+    location: "", countryCode: "",
     clouds: {}, weather: null, empty: true
   }
 ]
@@ -274,7 +282,9 @@ function buildCard(scenario) {
     clouds: scenario.clouds,
     score: scenario.score,
     band: scenario.empty ? "none" : band,
-    note: scenario.note || ""
+    note: scenario.note || "",
+    location: scenario.location || "",
+    countryCode: scenario.countryCode || ""
   }
   Scene.paintScene(r.ctxAt(left + borderWidth, y + borderWidth), CONTENT_W, SCENE_H, sceneData)
   if (scenario.empty) text(left + CONTENT_W / 2, y + SCENE_H / 2 - px(6), 12, P.coral, t("panel.waiting"), "center")

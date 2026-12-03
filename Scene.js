@@ -52,6 +52,531 @@ var CREAM = "#fcfcfc"
 
 var RAIN = "rgba(150, 165, 190, 0.55)"
 
+// ---------------------------------------------------------------- skylines
+//
+// Hand-drawn pixel skylines, matched by city name, then by country code, then
+// falling back to the procedural skyline. Each is designed on a 105-column,
+// 13-row grid — the scene samples exactly two cells per column, so the art
+// keeps its pixels. Characters: `.` sky, `#` building ink, `w` lit window,
+// `r` beacon, `o` dark structure.
+
+var ART_COLS = 105
+var ART_ROWS = 13
+var ART_CHARS = { "#": INK, "w": GOLD, "r": RED, "o": DUSK }
+
+// Builds a clean ART_COLS × ART_ROWS grid from hand-placed rect/put calls.
+function art(build) {
+  var rows = []
+  for (var y = 0; y < ART_ROWS; y++) {
+    var row = []
+    for (var x = 0; x < ART_COLS; x++) row.push(".")
+    rows.push(row)
+  }
+  function rect(x, y, w, h, ch) {
+    for (var yy = y; yy < y + h; yy++) {
+      if (yy < 0 || yy >= ART_ROWS) continue
+      for (var xx = x; xx < x + w; xx++) {
+        if (xx < 0 || xx >= ART_COLS) continue
+        rows[yy][xx] = ch || "#"
+      }
+    }
+  }
+  function put(x, y, s) {
+    for (var i = 0; i < s.length; i++) {
+      if (y < 0 || y >= ART_ROWS || x + i < 0 || x + i >= ART_COLS) continue
+      if (s[i] !== ".") rows[y][x + i] = s[i]
+    }
+  }
+  build(rect, put)
+  return rows.map(function (row) { return row.join("") })
+}
+
+var CITY_SKYLINES = [
+  {
+    name: "Guangzhou 广州",
+    aliases: ["guangzhou", "广州", "canton", "gz", "广州塔"],
+    code: null,
+    rows: art(function (rect, put) {
+      rect(0, 12, ART_COLS, 1, "#")               // 沿江地面
+      rect(0, 9, 7, 4, "#"); put(2, 10, "w")
+      rect(9, 11, 6, 2, "#")
+      rect(16, 10, 5, 3, "#")
+      // 广州国际金融中心（西塔）
+      rect(24, 3, 3, 1, "#")
+      rect(23, 4, 5, 2, "#")
+      rect(22, 6, 7, 7, "#")
+      put(24, 8, "w"); put(26, 10, "w")
+      // 周大福金融中心（东塔）
+      rect(36, 2, 4, 1, "#")
+      rect(35, 3, 6, 1, "#")
+      rect(34, 4, 8, 6, "#")
+      rect(33, 10, 10, 3, "#")
+      put(37, 6, "w"); put(39, 8, "w")
+      rect(44, 8, 6, 5, "#"); put(46, 9, "w")
+      rect(52, 10, 5, 3, "#")
+      rect(58, 9, 6, 4, "#"); put(60, 10, "w")
+      // 广州塔（小蛮腰）：镂空腰身
+      put(73, 0, "r")
+      put(73, 1, "o")
+      rect(70, 2, 1, 1, "#"); rect(76, 2, 1, 1, "#")
+      rect(69, 3, 1, 1, "#"); rect(77, 3, 1, 1, "#"); put(73, 3, "o")
+      rect(70, 4, 1, 1, "#"); rect(76, 4, 1, 1, "#")
+      rect(71, 5, 1, 1, "#"); rect(75, 5, 1, 1, "#")
+      rect(71, 6, 1, 1, "#"); rect(75, 6, 1, 1, "#")
+      rect(70, 7, 1, 1, "#"); rect(76, 7, 1, 1, "#"); put(73, 7, "o")
+      rect(69, 8, 1, 1, "#"); rect(77, 8, 1, 1, "#"); put(71, 8, "o"); put(75, 8, "o")
+      rect(68, 9, 13, 1, "#")
+      rect(66, 10, 17, 3, "#"); put(72, 11, "w")
+      rect(84, 9, 6, 4, "#"); put(86, 10, "w")
+      rect(92, 10, 5, 3, "#")
+      rect(98, 9, 6, 4, "#"); put(100, 10, "w")
+    })
+  },
+  {
+    name: "Shanghai 上海",
+    aliases: ["shanghai", "上海", "沪", "陆家嘴"],
+    code: null,
+    rows: art(function (rect, put) {
+      rect(0, 12, ART_COLS, 1, "#")
+      rect(0, 9, 5, 4, "#"); put(2, 10, "w")
+      rect(7, 11, 6, 2, "#")
+      rect(15, 10, 6, 3, "#"); put(17, 11, "w")
+      rect(23, 9, 5, 4, "#")
+      // 上海中心大厦
+      rect(33, 1, 3, 1, "#")
+      rect(32, 2, 5, 1, "#")
+      rect(32, 3, 6, 1, "#")
+      rect(31, 4, 7, 2, "#")
+      rect(30, 6, 9, 7, "#")
+      put(34, 5, "w"); put(36, 8, "w")
+      // 金茂大厦
+      put(44, 2, "o"); put(44, 3, "o")
+      rect(43, 4, 3, 2, "#")
+      rect(43, 6, 5, 1, "#")
+      rect(42, 7, 6, 6, "#")
+      put(44, 9, "w")
+      // 环球金融中心（瓶起子镂空）
+      rect(51, 4, 5, 2, "#")
+      rect(50, 6, 2, 3, "#"); rect(55, 6, 2, 3, "#")
+      rect(50, 9, 7, 4, "#")
+      put(52, 11, "w")
+      // 东方明珠
+      put(63, 0, "o"); put(63, 1, "o")
+      rect(61, 2, 5, 1, "#"); put(63, 2, "w")
+      rect(61, 3, 5, 1, "#")
+      put(63, 4, "#"); put(63, 5, "#"); put(63, 6, "#"); put(63, 7, "#")
+      rect(62, 8, 3, 1, "#")
+      rect(60, 9, 7, 1, "#"); put(62, 9, "w"); put(64, 9, "w")
+      put(59, 10, "#"); put(63, 10, "#"); put(67, 10, "#")
+      put(58, 11, "#"); put(63, 11, "#"); put(68, 11, "#")
+      rect(72, 10, 6, 3, "#"); put(74, 11, "w")
+      rect(80, 9, 5, 4, "#")
+      rect(87, 11, 6, 2, "#")
+      rect(95, 10, 6, 3, "#"); put(97, 11, "w")
+    })
+  },
+  {
+    name: "Beijing 北京",
+    aliases: ["beijing", "北京", "京"],
+    code: null,
+    rows: art(function (rect, put) {
+      rect(0, 12, ART_COLS, 1, "#")
+      rect(0, 10, 6, 3, "#"); put(2, 11, "w")
+      rect(8, 11, 6, 2, "#")
+      rect(16, 10, 6, 3, "#")
+      rect(24, 11, 6, 2, "#"); put(26, 11, "w")
+      rect(31, 10, 5, 3, "#")
+      // 中国尊
+      put(43, 0, "r")
+      rect(42, 1, 4, 1, "#")
+      rect(41, 2, 6, 2, "#")
+      rect(42, 4, 4, 2, "#")
+      rect(41, 6, 6, 2, "#")
+      rect(40, 8, 8, 5, "#")
+      put(43, 9, "w"); put(45, 11, "w")
+      // 央视大楼（大裤衩）
+      rect(59, 3, 14, 1, "#")
+      rect(59, 4, 2, 9, "#")
+      rect(70, 4, 2, 9, "#")
+      put(59, 8, "w"); put(70, 8, "w")
+      rect(50, 11, 6, 2, "#")
+      rect(76, 10, 6, 3, "#"); put(78, 11, "w")
+      rect(84, 11, 6, 2, "#")
+      rect(92, 10, 6, 3, "#")
+      rect(99, 11, 6, 2, "#")
+    })
+  },
+  {
+    name: "Shenzhen 深圳",
+    aliases: ["shenzhen", "深圳", "鹏城"],
+    code: null,
+    rows: art(function (rect, put) {
+      rect(0, 12, ART_COLS, 1, "#")
+      rect(0, 10, 6, 3, "#"); put(2, 11, "w")
+      rect(8, 11, 6, 2, "#")
+      rect(16, 10, 5, 3, "#")
+      rect(23, 9, 6, 4, "#"); put(25, 10, "w")
+      // 京基100
+      rect(32, 3, 3, 1, "#")
+      rect(31, 4, 5, 9, "#")
+      put(33, 6, "w")
+      rect(38, 10, 5, 3, "#")
+      // 平安金融中心
+      put(54, 0, "r")
+      rect(53, 1, 3, 1, "#")
+      rect(52, 2, 5, 1, "#")
+      rect(51, 3, 7, 3, "#")
+      rect(50, 6, 9, 7, "#")
+      put(53, 8, "w"); put(56, 10, "w")
+      rect(61, 10, 6, 3, "#")
+      rect(69, 9, 6, 4, "#"); put(71, 10, "w")
+      rect(77, 11, 6, 2, "#")
+      rect(85, 10, 6, 3, "#")
+      rect(93, 9, 6, 4, "#"); put(95, 10, "w")
+    })
+  },
+  {
+    name: "Hong Kong 香港",
+    aliases: ["hongkong", "hong kong", "香港", "hk"],
+    code: null,
+    rows: art(function (rect, put) {
+      rect(0, 12, ART_COLS, 1, "#")
+      rect(0, 8, 5, 5, "#"); put(2, 9, "w")
+      rect(6, 10, 5, 3, "#")
+      rect(12, 8, 6, 5, "#"); put(14, 9, "w"); put(15, 11, "w")
+      rect(19, 10, 6, 3, "#")
+      rect(25, 9, 4, 4, "#")
+      // 国际金融中心（IFC）
+      rect(32, 3, 3, 1, "#")
+      rect(31, 4, 5, 9, "#")
+      rect(30, 8, 7, 5, "#")
+      put(33, 6, "w")
+      rect(38, 10, 5, 3, "#")
+      // 中银大厦（棱面）
+      rect(46, 4, 3, 1, "#")
+      rect(45, 5, 5, 1, "#")
+      rect(44, 6, 7, 7, "#")
+      put(47, 8, "w")
+      rect(52, 10, 5, 3, "#")
+      rect(57, 8, 5, 5, "#"); put(59, 9, "w")
+      // 环球贸易广场（ICC）
+      rect(63, 3, 4, 1, "#")
+      rect(62, 4, 6, 9, "#")
+      put(65, 6, "w")
+      rect(69, 10, 5, 3, "#")
+      rect(75, 8, 6, 5, "#"); put(77, 9, "w")
+      rect(82, 10, 6, 3, "#")
+      rect(89, 8, 5, 5, "#"); put(91, 9, "w")
+      rect(95, 10, 6, 3, "#")
+      rect(101, 8, 4, 5, "#")
+    })
+  },
+  {
+    name: "Tokyo 东京",
+    aliases: ["tokyo", "东京", "东京都"],
+    code: null,
+    rows: art(function (rect, put) {
+      rect(0, 12, ART_COLS, 1, "#")
+      rect(0, 10, 6, 3, "#"); put(2, 11, "w")
+      rect(8, 11, 6, 2, "#")
+      rect(15, 9, 6, 4, "#"); put(17, 10, "w")
+      rect(23, 10, 5, 3, "#")
+      // 晴空塔
+      put(33, 0, "o"); put(33, 1, "o")
+      rect(31, 2, 5, 2, "#")
+      rect(32, 4, 1, 3, "#"); rect(34, 4, 1, 3, "#")
+      rect(31, 7, 5, 1, "#")
+      rect(31, 8, 1, 1, "#"); rect(35, 8, 1, 1, "#")
+      rect(30, 9, 1, 1, "#"); rect(36, 9, 1, 1, "#")
+      rect(30, 10, 1, 1, "#"); rect(36, 10, 1, 1, "#")
+      rect(29, 11, 9, 1, "#"); put(33, 11, "w")
+      rect(40, 10, 6, 3, "#")
+      rect(48, 9, 6, 4, "#"); put(50, 10, "w")
+      // 东京塔
+      rect(60, 12, 13, 1, "#")
+      rect(61, 11, 2, 1, "#"); rect(70, 11, 2, 1, "#")
+      rect(61, 10, 3, 1, "#"); rect(69, 10, 3, 1, "#")
+      rect(62, 9, 9, 1, "#")
+      rect(62, 8, 2, 1, "#"); rect(69, 8, 2, 1, "#")
+      rect(63, 7, 7, 1, "#")
+      rect(63, 6, 2, 1, "#"); rect(68, 6, 2, 1, "#")
+      rect(64, 5, 5, 1, "#")
+      rect(64, 4, 2, 1, "#"); rect(67, 4, 2, 1, "#")
+      rect(65, 3, 3, 1, "#")
+      put(66, 2, "o")
+      put(66, 6, "w")
+      rect(76, 10, 6, 3, "#")
+      rect(84, 9, 6, 4, "#"); put(86, 10, "w")
+      rect(92, 10, 6, 3, "#")
+      rect(99, 9, 6, 4, "#"); put(101, 10, "w")
+    })
+  },
+  {
+    name: "New York 纽约",
+    aliases: ["newyork", "new york", "纽约", "nyc"],
+    code: null,
+    rows: art(function (rect, put) {
+      rect(0, 12, ART_COLS, 1, "#")
+      rect(0, 10, 6, 3, "#"); put(2, 11, "w")
+      rect(8, 11, 6, 2, "#")
+      rect(15, 9, 6, 4, "#"); put(17, 10, "w")
+      rect(23, 10, 6, 3, "#")
+      rect(31, 8, 6, 5, "#"); put(33, 9, "w")
+      // Empire State（阶梯退台）
+      put(44, 0, "o"); put(44, 1, "o")
+      rect(43, 2, 3, 2, "#")
+      rect(42, 4, 5, 2, "#")
+      rect(41, 6, 7, 2, "#")
+      rect(40, 8, 9, 2, "#")
+      rect(39, 10, 11, 3, "#")
+      put(43, 5, "w"); put(45, 9, "w")
+      rect(52, 10, 6, 3, "#")
+      // One World Trade
+      put(63, 1, "o")
+      rect(62, 3, 3, 1, "#")
+      rect(61, 4, 5, 5, "#")
+      rect(60, 9, 7, 4, "#")
+      put(63, 6, "w")
+      rect(69, 10, 6, 3, "#")
+      rect(75, 9, 5, 4, "#")
+      // Chrysler 尖顶
+      put(83, 5, "o"); put(83, 6, "o")
+      rect(82, 7, 3, 1, "#")
+      rect(81, 8, 5, 5, "#")
+      put(83, 10, "w")
+      rect(88, 10, 6, 3, "#")
+      rect(94, 9, 6, 4, "#"); put(96, 10, "w")
+      rect(101, 10, 4, 3, "#")
+    })
+  },
+  {
+    name: "London 伦敦",
+    aliases: ["london", "伦敦"],
+    code: null,
+    rows: art(function (rect, put) {
+      rect(0, 12, ART_COLS, 1, "#")
+      rect(0, 10, 6, 3, "#"); put(2, 11, "w")
+      rect(8, 11, 6, 2, "#")
+      rect(15, 10, 5, 3, "#")
+      // 大本钟
+      put(26, 3, "o")
+      rect(25, 4, 3, 1, "#")
+      rect(24, 5, 5, 2, "#")
+      put(26, 6, "w")
+      rect(24, 7, 5, 6, "#")
+      put(25, 9, "w")
+      rect(31, 10, 6, 3, "#")
+      rect(37, 11, 5, 2, "#")
+      // 碎片大厦
+      rect(46, 2, 1, 2, "#")
+      rect(45, 4, 3, 3, "#")
+      rect(44, 7, 5, 2, "#")
+      rect(43, 9, 7, 4, "#")
+      put(46, 10, "w")
+      rect(52, 10, 6, 3, "#")
+      // 小黄瓜
+      rect(62, 4, 3, 1, "#")
+      rect(61, 5, 5, 2, "#")
+      rect(60, 7, 7, 6, "#")
+      put(63, 8, "o"); put(63, 10, "o")
+      rect(69, 10, 5, 3, "#")
+      // 伦敦眼
+      rect(79, 6, 3, 1, "#")
+      put(77, 7, "#"); put(83, 7, "#")
+      put(76, 8, "#"); put(84, 8, "#")
+      put(76, 9, "#"); put(84, 9, "#")
+      rect(77, 10, 7, 1, "#")
+      put(80, 8, "o"); put(80, 9, "o")
+      rect(88, 9, 6, 4, "#"); put(90, 10, "w")
+      rect(96, 10, 5, 3, "#")
+      rect(102, 9, 3, 4, "#")
+    })
+  }
+]
+
+var COUNTRY_SKYLINES = [
+  {
+    code: "CN",
+    name: "China",
+    aliases: [],
+    rows: art(function (rect, put) {
+      rect(0, 12, ART_COLS, 1, "#")
+      rect(0, 10, 6, 3, "#"); put(2, 11, "w")
+      rect(8, 9, 6, 4, "#")
+      rect(16, 11, 6, 2, "#")
+      rect(24, 8, 6, 5, "#"); put(26, 9, "w")
+      rect(32, 10, 6, 3, "#")
+      rect(40, 9, 5, 4, "#")
+      rect(48, 4, 5, 9, "#"); put(50, 6, "w")
+      put(58, 0, "r")
+      rect(56, 1, 5, 12, "#")
+      put(58, 5, "w")
+      rect(66, 3, 5, 10, "#"); put(68, 6, "w")
+      rect(74, 10, 6, 3, "#")
+      rect(82, 8, 6, 5, "#"); put(84, 9, "w")
+      rect(90, 11, 6, 2, "#")
+      rect(97, 9, 6, 4, "#"); put(99, 10, "w")
+    })
+  },
+  {
+    code: "JP",
+    name: "Japan",
+    aliases: [],
+    rows: art(function (rect, put) {
+      rect(0, 12, ART_COLS, 1, "#")
+      rect(0, 10, 6, 3, "#"); put(2, 11, "w")
+      rect(8, 11, 6, 2, "#")
+      rect(15, 9, 6, 4, "#")
+      rect(23, 10, 6, 3, "#"); put(25, 11, "w")
+      // 铁塔
+      rect(36, 11, 2, 1, "#"); rect(46, 11, 2, 1, "#")
+      rect(37, 10, 10, 1, "#")
+      rect(38, 9, 8, 1, "#")
+      rect(39, 8, 6, 1, "#")
+      rect(40, 7, 4, 1, "#")
+      rect(41, 6, 2, 1, "#")
+      put(42, 5, "o"); put(42, 4, "o")
+      put(41, 8, "w")
+      rect(52, 10, 6, 3, "#")
+      rect(60, 9, 6, 4, "#"); put(62, 10, "w")
+      rect(68, 11, 6, 2, "#")
+      rect(76, 10, 6, 3, "#")
+      rect(84, 9, 6, 4, "#"); put(86, 10, "w")
+      rect(92, 11, 6, 2, "#")
+      rect(99, 10, 6, 3, "#")
+    })
+  },
+  {
+    code: "US",
+    name: "United States",
+    aliases: [],
+    rows: art(function (rect, put) {
+      rect(0, 12, ART_COLS, 1, "#")
+      rect(0, 9, 8, 4, "#"); put(3, 10, "w")
+      put(14, 0, "o"); put(14, 1, "o"); put(14, 2, "o")
+      rect(11, 3, 8, 10, "#")
+      put(14, 6, "w")
+      rect(21, 10, 6, 3, "#")
+      rect(29, 8, 8, 5, "#"); put(32, 9, "w")
+      rect(39, 11, 6, 2, "#")
+      put(50, 1, "o")
+      rect(46, 2, 9, 11, "#")
+      put(49, 6, "w"); put(52, 9, "w")
+      rect(57, 10, 6, 3, "#")
+      rect(65, 8, 8, 5, "#"); put(68, 9, "w")
+      rect(75, 11, 6, 2, "#")
+      rect(83, 9, 8, 4, "#")
+      put(91, 2, "o")
+      rect(88, 3, 7, 10, "#")
+      put(91, 7, "w")
+      rect(97, 10, 6, 3, "#")
+    })
+  },
+  {
+    code: "GB",
+    name: "United Kingdom",
+    aliases: [],
+    rows: art(function (rect, put) {
+      rect(0, 12, ART_COLS, 1, "#")
+      rect(0, 10, 6, 3, "#"); put(2, 11, "w")
+      rect(8, 11, 6, 2, "#")
+      // 圣保罗穹顶
+      rect(18, 6, 11, 1, "#")
+      put(20, 5, "#"); put(23, 5, "#"); put(26, 5, "#")
+      rect(21, 4, 5, 1, "#")
+      put(23, 3, "o")
+      rect(18, 7, 11, 6, "#")
+      put(22, 9, "w"); put(25, 10, "w")
+      rect(31, 10, 6, 3, "#")
+      // 钟塔
+      put(45, 3, "o")
+      rect(44, 4, 3, 1, "#")
+      rect(43, 5, 5, 8, "#")
+      put(45, 7, "w")
+      rect(50, 10, 6, 3, "#")
+      rect(58, 9, 6, 4, "#")
+      put(66, 2, "#")
+      rect(65, 3, 3, 2, "#")
+      rect(64, 5, 5, 3, "#")
+      rect(63, 8, 7, 5, "#")
+      put(66, 10, "w")
+      rect(72, 10, 6, 3, "#")
+      rect(80, 9, 6, 4, "#"); put(82, 10, "w")
+      rect(88, 11, 6, 2, "#")
+      rect(96, 9, 6, 4, "#")
+    })
+  },
+  {
+    code: "KR",
+    name: "South Korea",
+    aliases: [],
+    rows: art(function (rect, put) {
+      rect(0, 12, ART_COLS, 1, "#")
+      rect(0, 10, 6, 3, "#"); put(2, 11, "w")
+      rect(8, 11, 6, 2, "#")
+      rect(15, 9, 6, 4, "#")
+      rect(23, 10, 6, 3, "#"); put(25, 11, "w")
+      // 乐天世界塔
+      put(52, 0, "r")
+      rect(50, 1, 5, 1, "#")
+      rect(49, 2, 7, 3, "#")
+      rect(48, 5, 9, 8, "#")
+      put(52, 6, "w"); put(54, 9, "w")
+      rect(60, 10, 6, 3, "#")
+      rect(68, 8, 6, 5, "#"); put(70, 9, "w")
+      rect(76, 11, 6, 2, "#")
+      rect(84, 9, 6, 4, "#")
+      rect(92, 10, 6, 3, "#"); put(94, 11, "w")
+      rect(99, 9, 6, 4, "#")
+    })
+  },
+  {
+    code: "SG",
+    name: "Singapore",
+    aliases: [],
+    rows: art(function (rect, put) {
+      rect(0, 12, ART_COLS, 1, "#")
+      rect(0, 10, 6, 3, "#"); put(2, 11, "w")
+      rect(8, 11, 6, 2, "#")
+      rect(15, 9, 6, 4, "#")
+      rect(23, 10, 6, 3, "#")
+      // 滨海湾金沙：三塔 + 空中船形平台
+      rect(34, 5, 6, 8, "#")
+      rect(46, 5, 6, 8, "#")
+      rect(58, 5, 6, 8, "#")
+      rect(32, 3, 34, 2, "#")
+      put(32, 3, "r")
+      put(37, 7, "w"); put(49, 8, "w"); put(61, 7, "w")
+      rect(68, 9, 6, 4, "#"); put(70, 10, "w")
+      rect(76, 10, 6, 3, "#")
+      rect(84, 9, 6, 4, "#")
+      rect(92, 11, 6, 2, "#")
+      rect(99, 9, 6, 4, "#"); put(101, 10, "w")
+    })
+  }
+]
+
+var SKYLINES = { cities: CITY_SKYLINES, countries: COUNTRY_SKYLINES }
+
+// City name first, then country code, else null (procedural skyline).
+function pickSkyline(name, code) {
+  var key = String(name || "").toLowerCase().replace(/\s+/g, "")
+  var i, entry
+  if (key) {
+    for (i = 0; i < CITY_SKYLINES.length; i++) {
+      entry = CITY_SKYLINES[i]
+      if (entry.aliases.indexOf(key) !== -1) return entry
+    }
+  }
+  var cc = String(code || "").toUpperCase()
+  if (cc) {
+    for (i = 0; i < COUNTRY_SKYLINES.length; i++) {
+      if (COUNTRY_SKYLINES[i].code === cc) return COUNTRY_SKYLINES[i]
+    }
+  }
+  return null
+}
+
 function bayer(x, y) {
   return BAYER[((y & 3) << 2) + (x & 3)] / 16.0
 }
@@ -226,7 +751,26 @@ function drawRain(grid, cols, rows, seed) {
   }
 }
 
-function drawSkyline(grid, cols, rows, horizon, seed) {
+// A hand-drawn skyline bitmap: two scene cells per art column, bottom row
+// standing on the horizon. Fully deterministic — no seed involved.
+function drawSkylineArt(grid, cols, horizon, skyline) {
+  var rows = skyline.rows
+  var srcH = rows.length
+  var srcW = rows[0].length
+  var top = horizon - srcH
+  if (top < 0) return
+  for (var y = 0; y < srcH; y++) {
+    var row = rows[y]
+    var gy = top + y
+    for (var gx = 0; gx < cols; gx++) {
+      var ch = row[Math.floor(gx * srcW / cols)]
+      if (ch !== ".") grid[gy][gx] = ART_CHARS[ch]
+    }
+  }
+}
+
+function drawSkyline(grid, cols, rows, horizon, seed, skyline) {
+  if (skyline) return drawSkylineArt(grid, cols, horizon, skyline)
   var random = rng(seed + 31)
   var base = horizon
   var x = 0
@@ -302,7 +846,13 @@ function paintScene(ctx, width, height, data) {
   if (info.note === "rain") drawRain(grid, cols, rows, seed)
   drawWater(grid, cols, rows, mood)
   // The skyline stands at the waterline, so it goes last and stops there.
-  drawSkyline(grid, cols, rows, horizon, seed)
+  // A matched city/country art replaces the procedural one; "Generic" keeps
+  // the random buildings even when the location is known.
+  var skyline = null
+  if ((info.skylineMode || "Auto") !== "Generic") {
+    skyline = pickSkyline(info.location, info.countryCode)
+  }
+  drawSkyline(grid, cols, rows, horizon, seed, skyline)
 
   // Merge equal-colour cells into runs; a scene costs a few hundred rects
   // instead of one per pixel.

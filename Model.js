@@ -15,7 +15,7 @@ function blank() {
     stale: false,
     error: "",
     generatedAt: 0,
-    location: { name: "", region: "", latitude: null, longitude: null, timezone: "", detectedBy: "" },
+    location: { name: "", region: "", country: "", countryCode: "", latitude: null, longitude: null, timezone: "", detectedBy: "" },
     days: []
   }
 }
@@ -43,6 +43,8 @@ function parseLocation(raw) {
   return {
     name: text(src.name, 48),
     region: text(src.region, 48),
+    country: text(src.country, 48),
+    countryCode: text(src.countryCode, 8).toUpperCase(),
     latitude: isFinite(latitude) ? latitude : null,
     longitude: isFinite(longitude) ? longitude : null,
     timezone: text(src.timezone, 48),

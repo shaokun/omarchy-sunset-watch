@@ -49,6 +49,15 @@ Same widget, same city — a different score draws a different evening:
 
 One colour drives the whole widget — score digits, popup frame, header dot, divider highlights and the bar glyph: **gold ≥80 · coral ≥65 · lavender ≥45 · dim violet below**.
 
+## Skylines
+
+The popup draws a hand-drawn pixel skyline of where you are. Matching goes
+**city → country → procedural**: the location's city name first (Guangzhou,
+Shanghai, Beijing, Shenzhen, Hong Kong, Tokyo, New York and London so far),
+then the country code (CN, JP, US, GB, KR, SG — a generic metropolis of that
+country), and the procedural skyline as the last resort. The `skyline` setting
+(`Auto` / `Generic`) forces the procedural one.
+
 ## Install
 
 ```bash
@@ -100,6 +109,7 @@ via Open-Meteo and cached in `~/.local/state/omarchy/sunset/location.json`.
 | `notifyEnabled` | true | Desktop notification on a good sunset |
 | `notifyMinutes` | 45 | How long before sunset the reminder fires |
 | `notifyScore` | 65 | Minimum score to remind |
+| `skyline` | Auto | Matched city/country pixel skyline vs the procedural one |
 
 At most one reminder per day, scheduled as a single one-shot timer — no polling while idle.
 
