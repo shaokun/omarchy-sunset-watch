@@ -1,142 +1,131 @@
+<div align="center">
+
 # Sunset Watch
 
-状态栏里的晚霞预报：在日落前给你一个 0–99 的分数，值得一看时变色、提前提醒，点开是一块用像素画出来的八位机屏幕。
+**An 8-bit sunset forecast for your Omarchy bar.**
 
-```
-🌇 17:40     ← 状态栏：像素太阳 + 日落时刻，分数 ≥65 变珊瑚色，≥80 金色并呼吸
-```
+Scores tonight's sunset from the actual cloud structure, draws the evening as pixel art that follows the score, and reminds you before it happens.
 
-## 它是怎么打分的
+`omarchy plugin add https://github.com/shaokun/omarchy-sunset-watch.git --enable`
 
-不是"晴天就好"，晚霞取决于**日落那一刻**的天空结构：
+English · [简体中文](README.zh-CN.md)
 
-| 因子 | 理想区间 | 说明 |
+<img src="preview.png" alt="A 94-point fire-cloud night next to a 32-point clear-sky night — same widget, very different pictures" width="720" />
+
+</div>
+
+---
+
+## How it scores
+
+A good sunset is not a clear sunset — it needs the right cloud structure **at the sunset hour**:
+
+| Factor | Ideal | Why |
 | --- | --- | --- |
-| 高云 | 20–65% | 卷云是画布，太多就变成灰盖子，所以上限衰减更快 |
-| 中云 | 10–55% | 增加层次 |
-| 低云 | <10% | 头顶低云压光 |
-| 西侧低云 | <10% | 最关键：取日落点以西约 70 km 的低云，光路是否通畅 |
-| 能见度 / 湿度 / 降水 | — | 加分项，降水按概率扣分 |
+| High cloud | 20–65% | The canvas. Too much becomes a grey lid, so it falls off faster above the band |
+| Mid cloud | 10–55% | Adds depth and layers |
+| Low cloud | < 15% | Sits on the light |
+| Low cloud **to the west** | < 15% | The decisive one: measured ~70 km west of you, where the light comes from |
+| Visibility / humidity / rain | — | Small bonuses; rain probability deducts |
 
-分数落在 `0–99`，`≥80 史诗`、`≥65 值得一看`、`≥45 一般`、其余 `别抱期望`。
+The numbers are read for the sunset hour blended with the hour before it (0.35 / 0.65 — the light starts working an hour early). Weather data comes from [Open-Meteo](https://open-meteo.com/), free, no API key, one request for both points.
 
-云量取**日落整点与前一小时**的加权（0.35 / 0.65），因为光是从一小时前开始变色的。
+Score is 0–99: **≥80 legendary · ≥65 worth it · ≥45 meh · below, skip**.
 
-数据来自 [Open-Meteo](https://open-meteo.com/)（免费、无需 API Key），一次请求同时取本地与西侧两个点。
+## The picture follows the score
 
-## 位置
+Same widget, same city — a different score draws a different evening:
 
-沿用 Omarchy 天气面板的设置文件 `~/.local/state/omarchy/settings/weather.json`：
+| Tonight | The popup |
+| --- | --- |
+| **≥80 Legendary** — violet dusk into burning orange, cream-white sun, golden reflection | <img src="screenshots/legendary.png" width="300" /> |
+| **≥65 Worth it** — warm, one step down, no white highlights | <img src="screenshots/worth.png" width="300" /> |
+| **≥45 Meh** — dusty warm grey with a dithered haze band, small pale sun | <img src="screenshots/meh.png" width="300" /> |
+| **< 45 Skip** — cold blue-grey, near monochrome, tiny dim disc | <img src="screenshots/low-blocked.png" width="300" /> |
+| **Clean sky** — its own palette: deep blue, warm only at the horizon line | <img src="screenshots/clear-sky.png" width="300" /> |
+| **Rain** — cold palette plus pixel rain streaks | <img src="screenshots/rain.png" width="300" /> |
+| **West blocked** — a dark bank slides over the sun, red warning line | <img src="screenshots/west-blocked.png" width="300" /> |
+| **No data** — the screen is off, skyline only | <img src="screenshots/no-data.png" width="300" /> |
 
-```bash
-omarchy-weather-location                          # 看当前用的是哪
-omarchy-weather-location --set 广州 23.1167,113.25  # 精确到坐标（推荐）
-```
+One colour drives the whole widget — score digits, popup frame, header dot, divider highlights and the bar glyph: **gold ≥80 · coral ≥65 · lavender ≥45 · dim violet below**.
 
-只写了城市名也能用：插件会调 Open-Meteo 的地理编码解析一次，并把坐标缓存在
-`~/.local/state/omarchy/sunset/location.json`，之后不再联网查名字。
-
-## 安装
+## Install
 
 ```bash
 omarchy plugin add https://github.com/shaokun/omarchy-sunset-watch.git --enable
 omarchy bar put shaokun.sunset --section right
 ```
 
-想要更准的位置，把天气位置精确到坐标（可选，只写城市名也能用）：
+Optionally pin the weather location to exact coordinates (a city name alone works too):
 
 ```bash
-omarchy-weather-location --set 广州 23.1167,113.25
+omarchy-weather-location --set Guangzhou 23.1167,113.25
 ```
 
-## 卸载
+## Uninstall
 
 ```bash
-omarchy bar remove shaokun.sunset 2>/dev/null || omarchy plugin disable shaokun.sunset
 omarchy plugin remove shaokun.sunset
 ```
 
-缓存与状态不会自动删除，介意的话手动清掉：
+Cached forecasts live outside the plugin; remove them too if you want:
 
 ```bash
 rm -rf ~/.local/state/omarchy/sunset
 ```
 
-## 依赖
+## Interaction
 
-- 运行时：`python3`（仅标准库，无 pip 依赖）、Quickshell（Omarchy 自带）
-- 网络：`api.open-meteo.com`（天气）、`geocoding-api.open-meteo.com`（城市名解析）、`geo.omarchy.org`（未设置位置时的 IP 定位，可选）
-- 字体：Ark Pixel 12px（OFL 许可，随插件内置于 `fonts/`，无需系统安装）
-- 无 shell 注入面：桌面通知通过 argv 向量调用，外部数据经 `Model.js` 夹取与截断
+- **Left click** — open the panel (no refetch if data is under 3 minutes old)
+- **Middle click** — refetch now
+- **R** — refetch from the panel
+- **Esc / click away** — close
+- **Hover** — score and best window in the tooltip
 
-## 交互
+The bar shows a pixel sun over the horizon plus the sunset time; at ≥65 it turns coral, at ≥80 gold with a slow pulse.
 
-- **左键**：打开面板（十分钟内取过数就不再重取）
-- **中键**：立即重取
-- **R**：面板里重取
-- 点击别处或 `Esc`：关闭
-- 悬停：tooltip 显示分数与最佳时段
+<img src="screenshots/bar-icons.png" alt="Bar glyph per score band" width="480" />
 
-面板内容：像素场景、分数、日落倒计时、四个云量条、能见度/湿度/降水、明天的分数。
+## Location
 
-## 画面是跟着分数走的
+The widget uses the same location file as Omarchy's weather panel
+(`~/.local/state/omarchy/settings/weather.json`). A name-only entry is geocoded once
+via Open-Meteo and cached in `~/.local/state/omarchy/sunset/location.json`.
 
-同一片云、不同分数，画面并不一样——每档分数有自己的天空色板、太阳颜色和大小：
+## Settings
 
-| 今晚 | 画面 |
-| --- | --- |
-| 史诗 (≥80) | 紫昏→血红→橙金的火烧云，奶白太阳，反射成两段金色 |
-| 值得 (≥65) | 暖但降一档，没有奶白高光 |
-| 一般 (≥45) | 发灰的暖调，下半天空蒙一层抖动的雾霾 |
-| 别抱期望 (<45) | 冷蓝灰、近乎单色，太阳又小又暗 |
-| 天空太干净 | 单独一套：深蓝渐变只在贴地一线转暖，无云无雾 |
-| 有雨 | 在冷色板上叠竖条雨丝 |
-| 没有数据 | 屏幕黑掉，只剩天际线与「NO SIGNAL」 |
-
-边框、分数、状态栏小太阳、分隔线用的是同一个颜色函数：≥80 金、≥65 珊瑚、≥45 淡紫、其余暗紫。分数不到 65 时状态栏文字不抢眼，但弹窗边框仍然如实告诉你今晚什么水平。
-
-## 设置
-
-在 `omarchy bar set` / 设置的 bar.json 条目里：
-
-| 键 | 默认 | 说明 |
+| Key | Default | What it does |
 | --- | --- | --- |
-| `refreshMinutes` | 20 | 临近日落（±6 小时）时的刷新间隔；其余时间自动拉长到 1 小时 |
-| `notifyEnabled` | true | 值得看时发桌面通知 |
-| `notifyMinutes` | 45 | 提前多少分钟提醒 |
-| `notifyScore` | 65 | 达到多少分才提醒 |
+| `refreshMinutes` | 20 | Poll interval near a sunset (±6 h); stretches to 1 h otherwise |
+| `notifyEnabled` | true | Desktop notification on a good sunset |
+| `notifyMinutes` | 45 | How long before sunset the reminder fires |
+| `notifyScore` | 65 | Minimum score to remind |
 
-提醒每天最多一次；shell 重启后如果仍落在窗口内会再提醒一次（状态只在内存里）。
+At most one reminder per day, scheduled as a single one-shot timer — no polling while idle.
 
-## 文件
+## Dependencies
 
-| 文件 | 作用 |
-| --- | --- |
-| `Panel.qml` | 状态栏药丸 + 弹窗（同一文件两个面） |
-| `Model.js` | 解析采集器的 JSON（不可信输入：截断、夹取值、不抛异常）、选日期、格式化 |
-| `Scene.js` | 像素渲染：五套按分数取的天空色板与太阳、Bayer 抖动、按云量生成的云、雨丝、天际线与水面 |
-| `scripts/sunset-forecast` | 采数据、打分、写缓存；失败时回落到上一次的结果 |
-| `fonts/` | Ark Pixel 12px（OFL，见 `fonts/OFL.txt`），只在整数倍字号下用 |
+- Runtime: `python3` (stdlib only, no pip), Quickshell (ships with Omarchy)
+- Network: `api.open-meteo.com`, `geocoding-api.open-meteo.com`, and `geo.omarchy.org` (only when no location is set)
+- Font: Ark Pixel 12 px (OFL, bundled in `fonts/`)
+- Notifications go through an argv vector (no shell interpolation); all external data is clamped and truncated before display
 
-字体是 12 px 点阵，所以 UI 里的字号都是 `12 × n`；找不到字体时退回状态栏字体，布局不变。
-
-## 测试
+## Tests
 
 ```bash
-python3 -I tests/test_sunset.py    # 评分、窗口、西侧取点、日落时刻
-node tests/model-test.js           # 不可信输入解析、日期选择、格式化、过期判断
-node tests/scene-test.js           # 像素渲染不炸、画面随数据变化
+python3 -I tests/test_sunset.py    # scoring, windows, west-point sampling, sunset epoch
+node tests/model-test.js           # untrusted-input parsing, day selection, formatting
+node tests/scene-test.js           # the renderer must not throw; brightness must follow the score
+node tests/render-previews.js /tmp/x && bash tests/render-previews.sh /tmp/x   # regenerate screenshots
 ```
 
-预览某个状态（会写进缓存，下次采集自动覆盖）：
+## Limitations
 
-```bash
-python3 -I tests/demo-states.py --list
-python3 -I tests/demo-states.py legendary    # 史诗 / worth / meh / skip / rain / passed ...
-```
+- Cloud cover and visibility only — no aerosol/dust data, so dusty evenings score high
+- The west point is a fixed 0.7° longitude shift; most accurate at low-to-mid latitudes
+- Heuristic thresholds; a few evenings of "was it actually good?" notes will calibrate
+  `score_entry` to your city faster than any formula
 
-## 已知限制
+## License
 
-- 只用云量与能见度，没有气溶胶/沙尘；沙尘天会高估。
-- 西侧取点是固定 0.7° 经度偏移，高纬度地区距离会变短，对中低纬最准。
-- 分数是启发式的，阈值按经验给的；连着记录几晚"实际好不好看"再调 `score_entry` 会更贴合你所在的城市。
+[MIT](LICENSE) · Pixel font: [Ark Pixel](https://github.com/TakWolf/ark-pixel-font) ([OFL](fonts/OFL.txt))
