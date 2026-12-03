@@ -168,7 +168,12 @@ Panel {
   }
 
   readonly property string collectorScript: Qt.resolvedUrl("scripts/sunset-forecast").toString().replace(/^file:\/\//, "")
-  readonly property string cachePath: (Quickshell.env("HOME") || "") + "/.local/state/omarchy/sunset/forecast.json"
+  // Mirrors the collector's state_dir(): XDG_STATE_HOME first, the
+  // ~/.local/state default second — the widget must read exactly the file
+  // the collector secures and writes.
+  readonly property string cachePath:
+    (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") || "") + "/.local/state")
+    + "/omarchy/sunset/forecast.json"
 
   // Caches written before the permission hardening can be world-readable,
   // and a slow or cancelled first fetch would leave them that way. The
@@ -261,11 +266,14 @@ Panel {
   // ---------- Data ----------
 
   // Tighten any pre-hardening cache before the FileView below reads it.
+  // A failed repair (nonzero exit) must not unlock loading: the widget
+  // then stays cache-less until a fresh collector answer arrives, which
+  // is safe — the collector's stdout carries the same data.
   Process {
     id: cacheSecurer
     command: ["python3", "-I", root.collectorScript, "--secure"]
     running: true
-    onExited: root.cacheSecured = true
+    onExited: exitCode => root.cacheSecured = (exitCode === 0)
   }
 
   // Paint instantly from the collector's cache, then fetch.

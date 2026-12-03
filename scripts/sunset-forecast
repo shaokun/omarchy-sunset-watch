@@ -48,6 +48,17 @@ def state_dir():
     return os.path.join(base, "omarchy", "sunset")
 
 
+def state_dirs():
+    """Every place a cache could live: the configured dir plus the plain
+    HOME default, so a cache written before XDG_STATE_HOME was set (or
+    written by the widget under the other base) is still secured."""
+    dirs = [state_dir()]
+    default = os.path.join(os.path.expanduser("~/.local/state"), "omarchy", "sunset")
+    if default not in dirs:
+        dirs.append(default)
+    return dirs
+
+
 def cache_path():
     return os.path.join(state_dir(), "forecast.json")
 
@@ -465,9 +476,11 @@ def main(argv):
         # whatever caches exist, touch nothing else, exit. Runs before the
         # panel reads the forecast cache, so a world-readable cache from an
         # older version is closed off even if the first fetch is slow or the
-        # watchdog kills the collector before it finishes.
-        for path in (cache_path(), location_cache_path()):
-            secure_cache(path)
+        # watchdog kills the collector before it finishes. Both candidate
+        # state dirs are secured so the widget's path is always covered.
+        for directory in state_dirs():
+            for name in ("forecast.json", "location.json"):
+                secure_cache(os.path.join(directory, name))
         return 0
     try:
         payload = build_forecast(resolve_location())
