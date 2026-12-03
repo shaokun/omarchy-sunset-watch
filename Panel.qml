@@ -53,7 +53,7 @@ Panel {
   readonly property int notifyScore: root.clampInt(root.setting("notifyScore", 65), 40, 95)
   // Auto: a matched city (then country) draws its own skyline; Generic keeps
   // the procedural one everywhere.
-  readonly property string skylineMode: root.setting("skyline", "Auto") === "Generic" ? "Generic" : "Auto"
+  readonly property string skylineMode: root.setting("skyline", "Generic") === "Auto" ? "Auto" : "Generic"
 
   // ---------- Theme ----------
 

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "shaokun.sunset",
   "name": "Sunset Watch",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "author": "shaokun",
   "license": "MIT",
   "description": "晚霞/火烧云预报：按日落时刻的云层结构给今晚打分，值得看时在状态栏变色并提前提醒。数据来自 Open-Meteo，位置沿用 Omarchy 天气面板的设置。",
@@ -68,9 +68,12 @@
         "key": "skyline",
         "type": "enum",
         "label": "Skyline",
-        "options": ["Auto", "Generic"],
-        "defaultValue": "Auto",
-        "description": "Auto draws the matched city's hand-drawn skyline (city name first, then country, e.g. Guangzhou's Canton Tower); Generic always uses the procedural one."
+        "options": [
+          "Generic",
+          "Auto"
+        ],
+        "defaultValue": "Generic",
+        "description": "Generic (default) uses the procedural skyline everywhere. Auto opts in to the hand-drawn skylines: the location's city name first (8 cities), then country code (6 countries)."
       }
     ]
   }
