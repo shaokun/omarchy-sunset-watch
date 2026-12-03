@@ -90,6 +90,21 @@ def fetch_json(url, timeout=12):
     return json.loads(body.decode("utf-8", "replace"))
 
 
+def secure_cache(path):
+    """Tighten permissions on caches written by older, unhardened versions.
+
+    The new write path sets 0700/0600 itself, but an upgraded installation
+    can serve a world-readable coordinate cache forever on cache hits or
+    while offline, because those paths never rewrite the file. Securing
+    before the read closes that window.
+    """
+    for target, mode in ((os.path.dirname(path), 0o700), (path, 0o600)):
+        try:
+            os.chmod(target, mode)
+        except OSError:
+            pass
+
+
 def read_json(path):
     try:
         with open(path, "r", encoding="utf-8") as handle:
@@ -174,7 +189,9 @@ def resolve_location():
         return {"name": name, "region": "", "latitude": float(latitude),
                 "longitude": float(longitude), "source": "weather.json"}
 
-    cached = read_json(location_cache_path()) or {}
+    location_cache = location_cache_path()
+    secure_cache(location_cache)
+    cached = read_json(location_cache) or {}
     if name and cached.get("query") == name and isinstance(cached.get("location"), dict) \
             and cached["location"].get("countryCode"):
         return dict(cached["location"], source="geocode-cache")
@@ -452,7 +469,9 @@ def main():
         print(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
         return 0
     except Exception as error:  # noqa: BLE001 - the cache is the fallback
-        cached = read_json(cache_path())
+        forecast_cache = cache_path()
+        secure_cache(forecast_cache)
+        cached = read_json(forecast_cache)
         if cached and cached.get("days"):
             cached["stale"] = True
             cached["error"] = str(error)[:200]
