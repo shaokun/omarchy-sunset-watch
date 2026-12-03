@@ -325,13 +325,16 @@ Panel {
   }
 
   // A collector that dies without exiting (a hung DNS lookup) would otherwise
-  // leave `collecting` set forever and stop every later refresh.
+  // leave `collecting` set forever and stop every later refresh. Clearing the
+  // flag alone is not enough: the worker stays alive in the background, so
+  // the watchdog terminates it too.
   Timer {
     id: refreshGuard
     interval: 90000
     repeat: false
     onTriggered: {
       if (!root.collecting) return
+      collectProc.running = false
       root.collecting = false
       root.runError = strings.t("panel.timeout")
     }
