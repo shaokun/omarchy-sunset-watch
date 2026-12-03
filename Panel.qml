@@ -168,6 +168,13 @@ Panel {
   }
 
   readonly property string collectorScript: Qt.resolvedUrl("scripts/sunset-forecast").toString().replace(/^file:\/\//, "")
+  readonly property string cachePath: (Quickshell.env("HOME") || "") + "/.local/state/omarchy/sunset/forecast.json"
+
+  // Caches written before the permission hardening can be world-readable,
+  // and a slow or cancelled first fetch would leave them that way. The
+  // panel therefore never reads the forecast cache until the collector's
+  // one-shot --secure pass has tightened it.
+  property bool cacheSecured: false
 
   // Close to a sunset the forecast is worth re-reading often; the rest of the
   // day nothing changes fast enough to justify it, so the poll stretches to
@@ -253,10 +260,18 @@ Panel {
 
   // ---------- Data ----------
 
+  // Tighten any pre-hardening cache before the FileView below reads it.
+  Process {
+    id: cacheSecurer
+    command: ["python3", "-I", root.collectorScript, "--secure"]
+    running: true
+    onExited: root.cacheSecured = true
+  }
+
   // Paint instantly from the collector's cache, then fetch.
   FileView {
     id: cacheFile
-    path: (Quickshell.env("HOME") || "") + "/.local/state/omarchy/sunset/forecast.json"
+    path: root.cacheSecured ? root.cachePath : ""
     watchChanges: true
     printErrors: false
     blockLoading: true
