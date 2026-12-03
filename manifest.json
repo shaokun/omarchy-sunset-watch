@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "id": "shaokun.sunset",
+  "name": "Sunset Watch",
+  "version": "1.0.0",
+  "author": "shaokun",
+  "license": "MIT",
+  "description": "晚霞/火烧云预报：按日落时刻的云层结构给今晚打分，值得看时在状态栏变色并提前提醒。数据来自 Open-Meteo，位置沿用 Omarchy 天气面板的设置。",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Sunset Watch",
+    "description": "今晚晚霞值不值得看：分数、最佳窗口与点击查看的像素风详情。",
+    "category": "Info",
+    "aliases": [
+      "sunset",
+      "sunset-watch",
+      "晚霞",
+      "火烧云",
+      "日落",
+      "朝霞"
+    ],
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "schema": [
+      {
+        "key": "refreshMinutes",
+        "type": "integer",
+        "label": "Refresh interval (minutes)",
+        "min": 5,
+        "max": 180,
+        "step": 5,
+        "defaultValue": 20,
+        "description": "How often the forecast is refetched while the widget runs. Cloud cover changes slowly; 20 minutes is plenty."
+      },
+      {
+        "key": "notifyEnabled",
+        "type": "boolean",
+        "label": "Remind me before a good sunset",
+        "defaultValue": true,
+        "description": "Send a desktop notification once on a day the score clears the threshold."
+      },
+      {
+        "key": "notifyMinutes",
+        "type": "integer",
+        "label": "Minutes before sunset to remind",
+        "min": 10,
+        "max": 120,
+        "step": 5,
+        "defaultValue": 45,
+        "description": "How far ahead of sunset the reminder fires, giving you time to get outside."
+      },
+      {
+        "key": "notifyScore",
+        "type": "integer",
+        "label": "Minimum score to remind",
+        "min": 40,
+        "max": 95,
+        "step": 5,
+        "defaultValue": 65,
+        "description": "Only days scoring at least this much trigger a reminder. 65 is the 'worth it' line."
+      }
+    ]
+  }
+}
