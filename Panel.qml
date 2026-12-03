@@ -5,7 +5,10 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
-import "Scene.js" as Scene
+// The version query is the cache buster: the engine caches .pragma library JS
+// by URL, so a new release must bump it (tests/version-test.js enforces that
+// it matches manifest.json) or reloads keep serving the old Scene.js.
+import "Scene.js?v=1.1.0" as Scene
 
 // Sunset Watch: tonight's sunset, scored from the cloud structure at the
 // sunset hour, in an 8-bit frame.

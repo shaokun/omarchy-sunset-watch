@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "shaokun.sunset",
   "name": "Sunset Watch",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "shaokun",
   "license": "MIT",
   "description": "晚霞/火烧云预报：按日落时刻的云层结构给今晚打分，值得看时在状态栏变色并提前提醒。数据来自 Open-Meteo，位置沿用 Omarchy 天气面板的设置。",
