@@ -30,6 +30,10 @@ A good sunset is not a clear sunset — it needs the right cloud structure **at 
 
 The numbers are read for the sunset hour blended with the hour before it (0.35 / 0.65 — the light starts working an hour early). Weather data comes from [Open-Meteo](https://open-meteo.com/), free, no API key, one request for both points.
 
+### Multi-model consensus and uncertainty
+
+A single model's cloud cover can be wildly wrong — for the same hour, GFS/ECMWF/ICON will say overcast while another says clear. The score never trusts one source: one request fetches 8 models at once (best_match, ECMWF, GFS, ICON, GEM, JMA, UKMO, Météo-France); the median of their cloud and rain values drives the score, and their spread becomes a penalty (up to 20 points). When at least 3 models disagree by a spread of 30 or more, the panel says so: "models disagree — take this score lightly".
+
 Score is 0–99: **≥80 legendary · ≥65 worth it · ≥45 meh · below, skip**.
 
 ## The picture follows the score

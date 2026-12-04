@@ -28,6 +28,7 @@
   "panel.note.west-blocked": "西边低云挡光",
   "panel.note.low-blocked": "低云压境，光路不通",
   "panel.note.rain": "有雨，今晚大概率没戏",
+  "panel.note.uncertain": "各模型分歧大，评分仅供参考",
   "notify.title": "晚霞预警 %1 分",
   "notify.body": "%1 · 最佳窗口 %2–%3，抬头看西边。",
   "bar.title": "晚霞",

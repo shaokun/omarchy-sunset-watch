@@ -11,6 +11,11 @@ Weather data: Open-Meteo (no API key). Cloud cover is read at the sunset hour
 at the viewer's spot and at a point ~70 km west, because low cloud to the west
 is what actually blocks the light path.
 
+One request asks several weather models at once; Open-Meteo answers with each
+model's hourly series under "<variable>_<model>" keys. The score reads the
+median of the models' cloud values, and their spread becomes an uncertainty
+penalty: when the models disagree, the confident-looking score is what lies.
+
 stdout is the contract with Model.js; diagnostics go to stderr.
 """
 
@@ -20,9 +25,11 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from statistics import median, pstdev
 
 API = "https://api.open-meteo.com/v1/forecast"
 GEOCODE_API = "https://geocoding-api.open-meteo.com/v1/search"
@@ -30,6 +37,14 @@ WEATHER_LOCATION = os.path.expanduser("~/.local/state/omarchy/settings/weather.j
 WEST_SHIFT_DEG = 0.7          # ~70 km at 23°N: the light's last stretch
 USER_AGENT = "omarchy-sunset-watch/1.0 (+https://omarchy.org)"
 MAX_BYTES = 3 * 1024 * 1024
+
+# Multi-model consensus. best_match stays first among equals: it keeps the
+# behaviour the score was tuned against, and the others vote on the clouds.
+# A single model's sunset score is a guess; the median of eight is a forecast.
+PRIMARY_MODEL = "best_match"
+MODELS = [PRIMARY_MODEL, "ecmwf_ifs025", "gfs_seamless", "icon_seamless",
+          "gem_seamless", "jma_seamless", "ukmo_seamless", "meteofrance_seamless"]
+CLOUD_VARS = ("cloud_cover", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high")
 
 HOURLY = ",".join([
     "cloud_cover",
@@ -261,15 +276,24 @@ def request_forecast(location):
     latitudes = "%.4f,%.4f" % (location["latitude"], location["latitude"])
     longitudes = "%.4f,%.4f" % (location["longitude"],
                                 location["longitude"] - WEST_SHIFT_DEG)
-    query = urllib.parse.urlencode({
+    params = {
         "latitude": latitudes,
         "longitude": longitudes,
         "hourly": HOURLY,
         "daily": "sunrise,sunset",
+        "models": ",".join(MODELS),
         "timezone": "auto",
         "forecast_days": 2,
-    })
-    data = fetch_json(API + "?" + query)
+    }
+    try:
+        data = fetch_json(API + "?" + urllib.parse.urlencode(params))
+    except urllib.error.HTTPError as error:
+        # An API build without model selection still deserves a forecast:
+        # retry with the plain single-model request the score was born with.
+        log("multi-model request rejected (HTTP %s); using %s only"
+            % (error.code, PRIMARY_MODEL))
+        del params["models"]
+        data = fetch_json(API + "?" + urllib.parse.urlencode(params))
     # One location answers with an object, several with a list. We always ask
     # for two, but accept both shapes so a single-point edit keeps working.
     if isinstance(data, dict):
@@ -308,6 +332,47 @@ def blend(values, index):
     if before is None:
         return float(here)
     return 0.35 * float(before) + 0.65 * float(here)
+
+
+# ------------------------------------------------------------- consensus
+
+def cloud_models(hourly):
+    """Model suffixes the answer actually carries for the cloud variables,
+    primary first. A legacy single-model response yields an empty list."""
+    found = []
+    for model in MODELS:
+        for variable in CLOUD_VARS:
+            if "%s_%s" % (variable, model) in (hourly or {}):
+                found.append(model)
+                break
+    return found
+
+
+def consensus(hourly, variable, index):
+    """(median, votes) for one variable at one hour.
+
+    Every model gets the same hour-blend the primary series always had, then
+    the median speaks. Falls back to the unsuffixed series when the answer
+    carries no per-model keys, so a downgrade keeps the widget alive.
+    """
+    votes = []
+    for model in cloud_models(hourly):
+        value = blend(hourly.get("%s_%s" % (variable, model)), index)
+        if value is not None:
+            votes.append(value)
+    if votes:
+        return median(votes), votes
+    plain = hourly.get(variable)
+    if plain is not None:
+        legacy = blend(plain, index)
+        if legacy is not None:
+            return legacy, []
+    return None, []
+
+
+def spread_of(votes):
+    """How far apart the models are: population standard deviation."""
+    return pstdev(votes) if len(votes) >= 2 else 0.0
 
 
 def band_fit(value, ideal_low, ideal_high, weight, below=25.0, above=30.0):
@@ -362,9 +427,11 @@ def status_of(kind, value):
     return "good"
 
 
-def note_of(score, clouds, weather):
+def note_of(score, clouds, weather, uncertain=False):
     if weather["rainChance"] >= 60:
         return "rain"
+    if uncertain:
+        return "uncertain"
     if clouds["westLow"] >= 45:
         return "west-blocked"
     if clouds["low"] >= 45:
@@ -386,29 +453,54 @@ def build_day(hourly, west_hourly, sunrise, sunset, offset_seconds):
     west_index = hour_index(west_hourly.get("time") or [], sunset_dt)
 
     def at(name, idx, default=0.0):
-        values = hourly.get(name) or []
+        # Multi-model answers key every series "<variable>_<model>"; the
+        # unsuffixed name is the legacy single-model shape.
+        values = hourly.get(name) or hourly.get("%s_%s" % (name, PRIMARY_MODEL)) or []
         if idx is None or idx >= len(values) or values[idx] is None:
             return default
         return float(values[idx])
 
-    def west_at(name):
-        values = west_hourly.get(name) or []
-        if west_index is None or west_index >= len(values) or values[west_index] is None:
-            return None
-        return float(values[west_index])
+    high, _ = consensus(hourly, "cloud_cover_high", index)
+    mid, _ = consensus(hourly, "cloud_cover_mid", index)
+    low, low_votes = consensus(hourly, "cloud_cover_low", index)
+    west_low, west_votes = consensus(west_hourly, "cloud_cover_low", west_index)
+    total, total_votes = consensus(hourly, "cloud_cover", index)
+    rain, _ = consensus(hourly, "precipitation_probability", index)
 
-    high = blend(hourly.get("cloud_cover_high") or [], index) or 0.0
-    mid = blend(hourly.get("cloud_cover_mid") or [], index) or 0.0
-    low = blend(hourly.get("cloud_cover_low") or [], index) or 0.0
-    west_low_value = west_at("cloud_cover_low")
-    west_low = west_low_value if west_low_value is not None else low
+    high = 0.0 if high is None else high
+    mid = 0.0 if mid is None else mid
+    low = 0.0 if low is None else low
+    west_low = low if west_low is None else west_low
+    total = (high + mid + low) / 3.0 if total is None else total
+    rain = 0.0 if rain is None else rain
+
     visibility_km = at("visibility", index, 24000.0) / 1000.0
     humidity = at("relative_humidity_2m", index, 60.0)
-    rain = at("precipitation_probability", index, 0.0)
     temperature = at("temperature_2m", index, 0.0)
-    total = at("cloud_cover", index, (high + mid + low) / 3.0)
+
+    model_count = len(cloud_models(hourly) or cloud_models(west_hourly))
+    spread = 0.0
+    for votes in (total_votes, low_votes, west_votes):
+        spread = max(spread, spread_of(votes))
+    # The spread is information too: a 12-point disagreement between the
+    # models is noise, a 45-point one means the median is a coin toss. The
+    # penalty eases in above 15 and bottoms out at 20 points; only three or
+    # more agreeing-to-disagree models earn the explicit "uncertain" note.
+    penalty = clamp((spread - 15.0) * 0.45, 0.0, 20.0) if model_count >= 2 else 0.0
+    uncertain = model_count >= 3 and spread >= 30.0
 
     score = score_entry(high, mid, low, west_low, visibility_km, humidity, rain)
+    if penalty:
+        score -= penalty
+    score = int(round(clamp(score, 0, 99)))
+
+    consensus_info = None
+    if model_count >= 2:
+        consensus_info = {
+            "models": model_count,
+            "spread": int(round(spread)),
+            "uncertain": uncertain,
+        }
     clouds = {
         "high": int(round(high)),
         "mid": int(round(mid)),
@@ -443,13 +535,14 @@ def build_day(hourly, west_hourly, sunrise, sunset, offset_seconds):
         "verdict": verdict_of(score),
         "clouds": clouds,
         "weather": weather,
+        "consensus": consensus_info,
         "factors": [
             {"key": "high", "value": clouds["high"], "status": status_of("high", high)},
             {"key": "mid", "value": clouds["mid"], "status": status_of("mid", mid)},
             {"key": "low", "value": clouds["low"], "status": status_of("low", low)},
             {"key": "west", "value": clouds["westLow"], "status": status_of("west", west_low)},
         ],
-        "note": note_of(score, clouds, weather),
+        "note": note_of(score, clouds, weather, uncertain),
     }
 
 
@@ -457,8 +550,9 @@ def build_forecast(location):
     site, west = request_forecast(location)
     offset_seconds = int(site.get("utc_offset_seconds") or 0)
     daily = site.get("daily") or {}
-    sunsets = daily.get("sunset") or []
-    sunrises = daily.get("sunrise") or []
+    # Daily keys carry the model suffix too when several models were asked.
+    sunsets = daily.get("sunset") or daily.get("sunset_" + PRIMARY_MODEL) or []
+    sunrises = daily.get("sunrise") or daily.get("sunrise_" + PRIMARY_MODEL) or []
     hourly = site.get("hourly") or {}
     west_hourly = west.get("hourly") or {}
 

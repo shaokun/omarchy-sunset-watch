@@ -28,6 +28,7 @@
   "panel.note.west-blocked": "Low cloud to the west is blocking the light",
   "panel.note.low-blocked": "Low cloud bank overhead, light path closed",
   "panel.note.rain": "Rain on the way — probably a washout",
+  "panel.note.uncertain": "Models disagree — take this score lightly",
   "notify.title": "Sunset %1/100 tonight",
   "notify.body": "%1 · best window %2–%3. Look west.",
   "bar.title": "Sunset",

@@ -73,6 +73,17 @@ function parseWeather(raw) {
   }
 }
 
+// How many weather models voted and how far apart they were. Absent on a
+// legacy single-model answer; uncertain means the score is a soft claim.
+function parseConsensus(raw) {
+  if (!raw || typeof raw !== "object") return null
+  return {
+    models: clampInt(raw.models, 0, 64),
+    spread: clampInt(raw.spread, 0, 100),
+    uncertain: raw.uncertain === true
+  }
+}
+
 function parseFactors(raw) {
   var out = []
   if (!Array.isArray(raw)) return out
@@ -108,6 +119,7 @@ function parseDay(raw) {
     verdict: text(raw.verdict, 12),
     clouds: parseClouds(raw.clouds),
     weather: parseWeather(raw.weather),
+    consensus: parseConsensus(raw.consensus),
     factors: parseFactors(raw.factors),
     note: text(raw.note, 24)
   }
